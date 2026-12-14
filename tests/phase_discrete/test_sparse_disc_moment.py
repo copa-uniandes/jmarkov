@@ -1,13 +1,13 @@
 """
-test_SparseDiscMoment.py
+test_sparse_disc_moment.py
 
-Tests for the moment methods of SparseDiscretePhaseType.
+Tests for the moment methods of SparseDiscPhaseVar.
 
-Every test of test_DenseDiscMoment is re-run with the matrix stored sparsely,
+Every test of test_dense_disc_moment is re-run with the matrix stored sparsely,
 once per SciPy sparse API, against the same expected values.
 
 Run with:
-    python3 -m unittest test_SparseDiscMoment -v
+    python3 -m unittest test_sparse_disc_moment -v
 
 Authors: Juanita Carrascal Mendez, Luciana Bacci Tarazona
 Advisor: Juan Fernando Perez Bernal
@@ -18,8 +18,8 @@ import unittest
 
 import scipy.sparse as sp
 
-import test_DenseDiscMoment as dense
-from SparseDiscPhaseVar import SparseDiscretePhaseType
+import test_dense_disc_moment as dense
+from jmarkov.phase.discrete import SparseDiscPhaseVar
 
 
 class SparseDiscMomentTest(dense.DenseDiscMomentTest):
@@ -27,10 +27,10 @@ class SparseDiscMomentTest(dense.DenseDiscMomentTest):
 
     @staticmethod
     def make(vector, matrix):
-        return SparseDiscretePhaseType(vector, sp.csr_array(matrix))
+        return SparseDiscPhaseVar(vector, sp.csr_array(matrix))
 
     def test_storage_is_sparse(self):
-        self.assertTrue(sp.issparse(self.var.A))
+        self.assertTrue(sp.issparse(self.var.T))
 
 
 class SparseDiscMomentTestSpmatrix(SparseDiscMomentTest):
@@ -38,7 +38,7 @@ class SparseDiscMomentTestSpmatrix(SparseDiscMomentTest):
 
     @staticmethod
     def make(vector, matrix):
-        return SparseDiscretePhaseType(vector, sp.csr_matrix(matrix))
+        return SparseDiscPhaseVar(vector, sp.csr_matrix(matrix))
 
 
 if __name__ == "__main__":

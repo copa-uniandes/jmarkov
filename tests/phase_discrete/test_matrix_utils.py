@@ -24,7 +24,7 @@ import numpy as np
 import scipy.sparse as sp
 from numpy.testing import assert_allclose
 
-import matrix_utils as mu
+from jmarkov.phase import matrix_utils as mu
 
 
 # =============================================================================
@@ -393,3 +393,20 @@ class TestSparseDispatchInfra(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNonFiniteEntries(unittest.TestCase):
+    """NaN or inf entries are rejected (every comparison with NaN is False)."""
+
+    def test_vector(self):
+        self.assertFalse(mu.check_sub_stochastic_vector([np.nan, 0.5]))
+
+    def test_sub_stochastic_matrix(self):
+        A = np.array([[np.nan, 0.1], [0.2, 0.3]])
+        self.assertFalse(mu.check_sub_stochastic_matrix(A))
+        self.assertFalse(mu.check_sub_stochastic_matrix(sp.csr_array(A)))
+
+    def test_sub_generator_matrix(self):
+        G = np.array([[-np.inf, 1.0], [0.0, -2.0]])
+        self.assertFalse(mu.check_sub_generator_matrix(G))
+        self.assertFalse(mu.check_sub_generator_matrix(sp.csr_array(G)))

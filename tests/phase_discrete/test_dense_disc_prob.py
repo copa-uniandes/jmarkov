@@ -1,14 +1,14 @@
 """
-test_DenseDiscProb.py
+test_dense_disc_prob.py
 
-Tests for the probability methods of DenseDiscretePhaseType.
+Tests for the probability methods of DenseDiscPhaseVar.
 
 The expected PMF, CDF and quantile values are computed independently in exact
 rational arithmetic by stepping the absorbing chain
 (``generate_reference_values.py``).
 
 Run with:
-    python3 -m unittest test_DenseDiscProb -v
+    python3 -m unittest test_dense_disc_prob -v
 
 Authors: Juanita Carrascal Mendez, Luciana Bacci Tarazona
 Advisor: Juan Fernando Perez Bernal
@@ -21,8 +21,8 @@ import numpy as np
 from numpy.testing import assert_allclose
 
 import discrete_fixtures as fx
-from DenseDiscPhaseVar import DenseDiscretePhaseType
-from matrix_utils import to_dense
+from jmarkov.phase.discrete import DenseDiscPhaseVar
+from jmarkov.phase.matrix_utils import to_dense
 from reference_values import PROB
 
 EXACT_TOL = 1e-12
@@ -34,7 +34,7 @@ class DenseDiscProbTest(unittest.TestCase):
 
     @staticmethod
     def make(vector, matrix):
-        return DenseDiscretePhaseType(vector, matrix)
+        return DenseDiscPhaseVar(vector, matrix)
 
     def setUp(self):
         self.vector1, self.matrix1 = fx.fixture("prob1")
@@ -45,7 +45,7 @@ class DenseDiscProbTest(unittest.TestCase):
         self.var3 = self.make(self.vector3, self.matrix3)
 
     def assert_unchanged(self, var, vector, matrix):
-        self.assertLess(np.max(np.abs(to_dense(var.A) - matrix)), 1.0e-12,
+        self.assertLess(np.max(np.abs(to_dense(var.T) - matrix)), 1.0e-12,
                         "Matrix changed")
         self.assertLess(np.max(np.abs(var.alpha - vector)), 1.0e-12,
                         "Vector changed")
@@ -60,9 +60,9 @@ class DenseDiscProbTest(unittest.TestCase):
             self.assertAlmostEqual(var.survival(k), 1 - real_cdf, delta=EXACT_TOL,
                                    msg=f"Survival Function non equal (k={k})")
         k_max = len(ref["pmf"]) - 1
-        assert_allclose(var.pmf_range(k_max), ref["pmf"], atol=EXACT_TOL,
+        assert_allclose(var.pmf(np.arange(k_max + 1)), ref["pmf"], atol=EXACT_TOL,
                         err_msg="pmf_range non equal")
-        assert_allclose(var.cdf_range(k_max), ref["cdf"], atol=EXACT_TOL,
+        assert_allclose(var.cdf(np.arange(k_max + 1)), ref["cdf"], atol=EXACT_TOL,
                         err_msg="cdf_range non equal")
 
     def check_quantile(self, var, name):
@@ -96,7 +96,7 @@ class DenseDiscProbTest(unittest.TestCase):
 
     def test_pmf_sums_to_one(self):
         for var in (self.var1, self.var2, self.var3):
-            self.assertAlmostEqual(var.pmf_range(N_MAX).sum(), 1.0, delta=1e-12)
+            self.assertAlmostEqual(var.pmf(np.arange(N_MAX + 1)).sum(), 1.0, delta=1e-12)
 
 
 if __name__ == "__main__":
