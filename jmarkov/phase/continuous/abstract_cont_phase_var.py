@@ -1,5 +1,5 @@
 """
-jmarkov/phase/abstract_cont_phase_var.py
+jmarkov/phase/cont/abstract_cont_phase_var.py
 
 Abstract continuous phase-type distribution X ~ PH(alpha, T).
 
@@ -14,6 +14,10 @@ Conventions
     t       = -T @ 1                 exit rates
     S(x) = alpha expm(T x) 1,   F(x) = 1 - S(x),   f(x) = alpha expm(T x) t
     E[X^k] = k! alpha (-T)^{-k} 1
+
+Authors: Juanita Carrascal Mendez, Luciana Bacci Tarazona
+Advisor: Juan Fernando Perez Bernal
+Version: 1.0
 """
 
 from __future__ import annotations
@@ -26,7 +30,7 @@ import numpy as np
 import numpy.typing as npt
 from scipy import optimize, sparse
 
-from matrix_utils import (
+from ..matrix_utils import (
     EPS,
     check_sub_generator_matrix,
     check_sub_stochastic_matrix,
@@ -300,6 +304,10 @@ class AbstractContPhaseVar(ABC):
         if m1 == 0.0:  # only when alpha = 0 (X = 0 a.s.); Java returns NaN.
             raise ValueError("cv (SCV) is undefined when E[X] = 0.")
         return self.moment(2) / (m1 * m1) - 1.0
+
+    def scv(self) -> float:
+        """Return the squared coefficient of variation (same as cv(); name used by the discrete classes)."""
+        return self.cv()
 
     def cv_true(self) -> float:
         """Return the coefficient of variation, std / E[X]."""

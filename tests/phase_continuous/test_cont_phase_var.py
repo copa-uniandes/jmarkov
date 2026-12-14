@@ -1,26 +1,30 @@
 """
-Tests de compatibilidad para DenseContPhaseVar.
+test_cont_phase_var.py
 
-Este bloque reproduce las pruebas definidas en:
-jMarkov/test/jphase/DenseContMomentTest.java
+Compatibility tests for DenseContPhaseVar.
 
-El objetivo es verificar que la implementación Python produzca los mismos
-resultados numéricos que la implementación Java original de jPhase.
+Reproduces the tests of jMarkov/test/jphase/DenseContMomentTest.java, to
+check that the Python implementation gives the same numerical results as the
+original Java implementation of jPhase.
 
-Tolerancia utilizada por Java: 1e-5.
+Tolerance used by Java: 1e-5.
+
+Authors: Juanita Carrascal Mendez, Luciana Bacci Tarazona
+Advisor: Juan Fernando Perez Bernal
+Version: 1.0
 """
 
 import numpy as np
 import pytest
 
-from DenseContPhaseVar import DenseContPhaseVar
+from jmarkov.phase.continuous import DenseContPhaseVar
 
 
 # ============================================================================
-# DATOS ORIGINALES DE DenseContMomentTest.java
+# ORIGINAL DATA OF DenseContMomentTest.java
 # ============================================================================
 
-# Matriz subgeneradora T utilizada por el test original de jPhase.
+# Sub-generator T used by the original jPhase test.
 MATRIX = np.array([
     [-6,  2,  1,  2,  0,   0,  1,  0,  0,  0,  0],
     [ 1, -5,  1,  0,  2,   0,  1,  0,  0,  0,  0],
@@ -36,41 +40,41 @@ MATRIX = np.array([
 ], dtype=float)
 
 
-# Vector inicial alpha utilizado por el test original.
+# Initial vector alpha used by the original test.
 VECTOR = np.array([
     0.02, 0.04, 0.04, 0.04, 0.08,
     0.08, 0.10, 0.20, 0.04, 0.08, 0.08
 ], dtype=float)
 
 
-# Misma tolerancia utilizada en DenseContMomentTest.java.
+# Same tolerance as DenseContMomentTest.java.
 TOL = 1e-5
 
 
 # ============================================================================
-# FUNCIÓN AUXILIAR
+# HELPERS
 # ============================================================================
 
 def create_var():
     """
-    Crea una nueva DenseContPhaseVar para cada prueba.
+    Create a new DenseContPhaseVar for each test.
 
-    Es equivalente al setUp() del test Java:
+    Equivalent to the setUp() of the Java test:
 
         var = new DenseContPhaseVar(vector, matrix);
 
-    Se usan copias para poder comprobar posteriormente que las operaciones
-    no modifican MATRIX ni VECTOR.
+    Copies are used so that the tests can check that the operations do not
+    modify MATRIX or VECTOR.
     """
     return DenseContPhaseVar(VECTOR.copy(), MATRIX.copy())
 
 
 def assert_representation_unchanged(var):
     """
-    Comprueba que alpha y T no hayan sido modificados por la operación.
+    Check that the operation did not modify alpha or T.
 
-    Esto reproduce conceptualmente los assertTrue("Matrix changed", ...)
-    y assertTrue("Vector changed", ...) presentes después de cada test Java.
+    Reproduces the assertTrue("Matrix changed", ...) and
+    assertTrue("Vector changed", ...) that follow each Java test.
     """
     np.testing.assert_allclose(var.alpha, VECTOR, atol=TOL, rtol=0)
     np.testing.assert_allclose(var.T, MATRIX, atol=TOL, rtol=0)
@@ -112,12 +116,10 @@ def test_dense_variance():
 # TEST 3: CV
 # Java: testCV()
 #
-# IMPORTANTE:
-# El método CV() de jPhase calcula realmente el squared coefficient of
-# variation (SCV), no el CV convencional.
-#
-# Nuestra implementación mantiene este comportamiento mediante cv()
-# por compatibilidad con Java.
+# IMPORTANT:
+# jPhase's CV() actually computes the squared coefficient of variation
+# (SCV), not the usual CV; the continuous cv() keeps that behavior for
+# compatibility (scv() is an alias).
 # ============================================================================
 
 def test_dense_cv():

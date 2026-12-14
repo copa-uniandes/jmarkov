@@ -1,5 +1,5 @@
 """
-jmarkov/phase/dense_cont_phase_var.py
+jmarkov/phase/cont/dense_cont_phase_var.py
 
 Continuous phase-type distribution with dense storage.
 
@@ -7,6 +7,10 @@ Java: jphase.DenseContPhaseVar. All PH mathematics lives in
 AbstractContPhaseVar; this class fixes the storage policy (numpy.ndarray),
 the concrete type of closure results and copies, and provides the Java
 factory methods for common PH distributions.
+
+Authors: Juanita Carrascal Mendez, Luciana Bacci Tarazona
+Advisor: Juan Fernando Perez Bernal
+Version: 1.0
 """
 
 from __future__ import annotations
@@ -16,8 +20,8 @@ from typing import Any
 import numpy as np
 from scipy import linalg as sla
 
-from AbstractContPhaseVar import AbstractContPhaseVar, ArrayLike
-from matrix_utils import to_dense
+from .abstract_cont_phase_var import AbstractContPhaseVar, ArrayLike
+from ..matrix_utils import to_dense
 
 __all__ = ["DenseContPhaseVar"]
 

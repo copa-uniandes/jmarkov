@@ -1,16 +1,16 @@
 """
-test_SparseDiscProb.py
+test_sparse_disc_prob.py
 
-Tests for the probability methods of SparseDiscretePhaseType.
+Tests for the probability methods of SparseDiscPhaseVar.
 
 Discrete counterpart of jMarkov's test/jphase/SparseContProbTest.java. As
 in Java, where the Sparse test repeats the Dense one with a
-FlexCompRowMatrix, every test of test_DenseDiscProb is re-run here
+FlexCompRowMatrix, every test of test_dense_disc_prob is re-run here
 with the matrix stored sparsely - once per SciPy sparse API (csr_array
 and the older csr_matrix) - against the same expected values.
 
 Run with:
-    python3 -m unittest test_SparseDiscProb -v
+    python3 -m unittest test_sparse_disc_prob -v
 
 Authors: Juanita Carrascal Mendez, Luciana Bacci Tarazona
 Advisor: Juan Fernando Perez Bernal
@@ -21,8 +21,8 @@ import unittest
 
 import scipy.sparse as sp
 
-import test_DenseDiscProb as dense
-from SparseDiscPhaseVar import SparseDiscretePhaseType
+import test_dense_disc_prob as dense
+from jmarkov.phase.discrete import SparseDiscPhaseVar
 
 
 class SparseDiscProbTest(dense.DenseDiscProbTest):
@@ -30,11 +30,11 @@ class SparseDiscProbTest(dense.DenseDiscProbTest):
 
     @staticmethod
     def make(vector, matrix):
-        return SparseDiscretePhaseType(vector, sp.csr_array(matrix))
+        return SparseDiscPhaseVar(vector, sp.csr_array(matrix))
 
     def test_storage_is_sparse(self):
         for var in (self.var1, self.var2, self.var3):
-            self.assertTrue(sp.issparse(var.A))
+            self.assertTrue(sp.issparse(var.T))
 
 
 class SparseDiscProbTestSpmatrix(SparseDiscProbTest):
@@ -42,7 +42,7 @@ class SparseDiscProbTestSpmatrix(SparseDiscProbTest):
 
     @staticmethod
     def make(vector, matrix):
-        return SparseDiscretePhaseType(vector, sp.csr_matrix(matrix))
+        return SparseDiscPhaseVar(vector, sp.csr_matrix(matrix))
 
 
 if __name__ == "__main__":

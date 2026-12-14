@@ -1,7 +1,7 @@
 """
-test_DenseDiscMoment.py
+test_dense_disc_moment.py
 
-Tests for the moment methods of DenseDiscretePhaseType.
+Tests for the moment methods of DenseDiscPhaseVar.
 
 The expected values come from reference_values.MOMENT: exact rational
 factorial moments converted to raw moments with Stirling numbers and
@@ -12,7 +12,7 @@ The test covers mean, variance, standard deviation, CV, SCV, raw moments and
 factorial moments.
 
 Run with:
-    python3 -m unittest test_DenseDiscMoment -v
+    python3 -m unittest test_dense_disc_moment -v
 
 Authors: Juanita Carrascal Mendez, Luciana Bacci Tarazona
 Advisor: Juan Fernando Perez Bernal
@@ -24,8 +24,8 @@ import unittest
 import numpy as np
 
 import discrete_fixtures as fx
-from DenseDiscPhaseVar import DenseDiscretePhaseType
-from matrix_utils import stirling_second, to_dense
+from jmarkov.phase.discrete import DenseDiscPhaseVar
+from jmarkov.phase.matrix_utils import stirling_second, to_dense
 from reference_values import MOMENT
 
 
@@ -38,30 +38,30 @@ class DenseDiscMomentTest(unittest.TestCase):
 
     @staticmethod
     def make(vector, matrix):
-        return DenseDiscretePhaseType(vector, matrix)
+        return DenseDiscPhaseVar(vector, matrix)
 
     def setUp(self):
         self.vector, self.matrix = fx.fixture("moment")
         self.var = self.make(self.vector, self.matrix)
 
     def tearDown(self):
-        self.assertLess(np.max(np.abs(to_dense(self.var.A) - self.matrix)), 1.0e-12,
+        self.assertLess(np.max(np.abs(to_dense(self.var.T) - self.matrix)), 1.0e-12,
                         "Matrix changed")
         self.assertLess(np.max(np.abs(self.var.alpha - self.vector)), 1.0e-12,
                         "Vector changed")
 
     def test_expected_value(self):
-        self.assertAlmostEqual(self.var.mean(), MOMENT["mean"],
+        self.assertAlmostEqual(self.var.expected_value(), MOMENT["mean"],
                                delta=rel_delta(MOMENT["mean"]),
                                msg="Expected Value non equal")
 
     def test_variance(self):
-        self.assertAlmostEqual(self.var.var(), MOMENT["var"],
+        self.assertAlmostEqual(self.var.variance(), MOMENT["var"],
                                delta=rel_delta(MOMENT["var"]),
                                msg="Variance non equal")
 
     def test_std(self):
-        self.assertAlmostEqual(self.var.std(), MOMENT["std"],
+        self.assertAlmostEqual(self.var.std_deviation(), MOMENT["std"],
                                delta=rel_delta(MOMENT["std"]),
                                msg="Standard Deviation non equal")
 

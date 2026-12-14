@@ -66,7 +66,7 @@ Version: 1.0
 """
 
 from math import comb, factorial, sqrt
-from typing import Sequence, Tuple
+from typing import Any, Sequence, Tuple
 
 import numpy as np
 from scipy import sparse
@@ -469,6 +469,8 @@ def check_sub_stochastic_vector(a, tol: float = EPS) -> bool:
     -4.5 <= 1) and is rejected here.
     """
     a = np.asarray(a, dtype=float).ravel()
+    if not np.all(np.isfinite(a)):  # NaN would pass every comparison below
+        return False
     if np.any(a < -tol):
         return False
     return bool(a.sum() <= 1.0 + tol)
@@ -495,6 +497,8 @@ def check_sub_generator_matrix(A, tol: float = EPS) -> bool:
        is square, so a non-square matrix passes. Here it is rejected.
 
     """
+    if not _all_finite(A):  # NaN would pass every comparison below
+        return False
     if is_sparse(A):
         if A.shape[0] != A.shape[1]:
             return False
@@ -691,43 +695,84 @@ def coerce_representation(alpha, A) -> Tuple[np.ndarray, np.ndarray, int]:
     return a_arr, A_arr, n
 
 
-def _spectral_radius_lt_one(A, tol: float = EPS) -> bool:
+def non_transient_phases(A, discrete: bool, tol: float = EPS) -> np.ndarray:
     """
-    Check whether every phase can eventually reach absorption.
+    Phases from which absorption is unreachable (sorted indices).
 
-    For a non-negative matrix with row sums at most 1, a row whose sum is
-    less than 1 represents a phase with a positive probability of being
-    absorbed in the next step. The function checks whether every other phase
-    can reach one of these "leaking" phases through a positive transition.
-
-    If this is true, the matrix is transient and its spectral radius is less
-    than 1. If a group of phases cannot reach a leaking phase, that group can
-    keep all its probability mass forever, so the spectral radius is 1.
-
-    The check uses a breadth-first search on the transition graph instead of
-    computing eigenvalues. This is more efficient for large sparse matrices.
-
-    The transience criterion follows Latouche and Ramaswami [2].
+    A phase "leaks" when it can be absorbed directly: row sum < 1 in the
+    discrete case, row sum < 0 in the continuous case. A breadth-first search
+    on the reversed transition graph (positive off-diagonal entries) finds the
+    phases that can reach a leaking one; the others form closed classes, so
+    the matrix is not transient (spectral radius 1 for a sub-stochastic
+    matrix, singular sub-generator). The search avoids computing eigenvalues,
+    which matters for large sparse matrices. Criterion: Latouche and
+    Ramaswami [2].
     """
-    S = sparse.csr_array(A) if is_sparse(A) else sparse.csr_array(
+    S = sparse.csr_array(A, dtype=float) if is_sparse(A) else sparse.csr_array(
         np.asarray(A, dtype=float))
     n = S.shape[0]
-    leaking = np.asarray(S.sum(axis=1)).ravel() < 1.0 - tol
+    row_sums = np.asarray(S.sum(axis=1)).ravel()
+    leaking = row_sums < (1.0 - tol if discrete else -tol)
     if leaking.all():
-        return True
+        return np.array([], dtype=np.int64)
     if not leaking.any():
-        return False
+        return np.arange(n, dtype=np.int64)
+    S = S.tocoo()
+    off = (S.row != S.col) & (S.data > 0)
+    rows, cols = S.row[off], S.col[off]
     # Reverse edges (j -> i when A_ij > 0), plus a virtual node n pointing to
-    # every leaking phase: the phases reachable from n are exactly the ones
-    # that can reach a leaking phase in the original graph.
-    S.eliminate_zeros()
-    rows, cols = S.nonzero()
+    # every leaking phase: the phases reachable from n are the ones that can
+    # reach a leaking phase in the original graph.
     src = np.concatenate([cols, np.full(leaking.sum(), n)])
     dst = np.concatenate([rows, np.flatnonzero(leaking)])
     G = sparse.csr_array((np.ones(src.size), (src, dst)), shape=(n + 1, n + 1))
-    reached = csgraph.breadth_first_order(G, n, directed=True,
-                                          return_predecessors=False)
-    return reached.size == n + 1
+    reached = np.zeros(n + 1, dtype=bool)
+    reached[csgraph.breadth_first_order(G, n, directed=True,
+                                        return_predecessors=False)] = True
+    return np.flatnonzero(~reached[:n]).astype(np.int64)
+
+
+def _spectral_radius_lt_one(A, tol: float = EPS) -> bool:
+    """True when every phase of the sub-stochastic matrix A reaches absorption."""
+    return non_transient_phases(A, discrete=True, tol=tol).size == 0
+
+
+def zeros_like(like, shape) -> Any:
+    """Zero matrix of the given shape, sparse (CSR) when ``like`` is sparse."""
+    if is_sparse(like):
+        return sparse.csr_array(shape, dtype=float)
+    return np.zeros(shape)
+
+
+def mult_vector_like(a, b, like) -> Any:
+    """Outer product a b^T (mult_vector), sparse (CSR) when ``like`` is sparse."""
+    M = mult_vector(a, b)
+    return sparse.csr_array(M) if is_sparse(like) else M
+
+
+def expm_left_multiply(A, times, left_vec) -> np.ndarray:
+    """
+    Rows left_vec expm(A t) for every t in ``times`` (t >= 0), one row per time.
+
+    The times are visited in increasing order and the row vector is propagated
+    between consecutive times with scipy.sparse.linalg.expm_multiply
+    (Al-Mohy and Higham), so expm(A t) is never formed. Works for dense and
+    sparse A.
+    """
+    ts = np.asarray(times, dtype=float).ravel()
+    if np.any(ts < 0) or not np.all(np.isfinite(ts)):
+        raise ValueError("times must be finite and non-negative.")
+    v = as_vector(left_vec, "left_vec").astype(float)
+    At = A.T.tocsr() if is_sparse(A) else np.asarray(A, dtype=float).T
+    rows = np.zeros((ts.size, v.size))
+    current = 0.0
+    for idx in np.argsort(ts, kind="stable"):
+        dt = ts[idx] - current
+        if dt > 0:
+            v = np.asarray(spla.expm_multiply(At * dt, v)).ravel()
+            current = ts[idx]
+        rows[idx] = v
+    return rows
 
 
 def check_sub_stochastic_matrix(A, tol: float = EPS) -> bool:
@@ -758,6 +803,8 @@ def check_sub_stochastic_matrix(A, tol: float = EPS) -> bool:
     The current check in dtph.py (rows <= 1, at least one < 1) also accepts
     that counterexample.
     """
+    if not _all_finite(A):  # NaN would pass every comparison below
+        return False
     if A.shape[0] != A.shape[1] if is_sparse(A) else (
             np.asarray(A).ndim != 2 or np.asarray(A).shape[0] != np.asarray(A).shape[1]):
         return False
@@ -887,3 +934,9 @@ def format_representation(title: str, alpha, A, matrix_name: str = "A",
             lines.append(f"{key}: {value:.6f}")
     lines.append("_" * width)
     return "\n".join(lines)
+
+
+def _all_finite(M) -> bool:
+    """ True if every stored entry of M (dense or sparse) is finite."""
+    data = M.data if is_sparse(M) else np.asarray(M, dtype=float)
+    return bool(np.all(np.isfinite(data)))

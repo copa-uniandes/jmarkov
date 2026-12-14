@@ -1,5 +1,5 @@
 """
-jmarkov/phase/sparse_cont_phase_var.py
+jmarkov/phase/cont/sparse_cont_phase_var.py
 
 Continuous phase-type distribution with sparse storage.
 
@@ -10,6 +10,10 @@ and copies. Java's SparseContPhaseVar has no factory methods.
 
 Requires SciPy >= 1.12: matrix_utils uses ``eye_array`` / ``diags_array`` for
 sparse arrays.
+
+Authors: Juanita Carrascal Mendez, Luciana Bacci Tarazona
+Advisor: Juan Fernando Perez Bernal
+Version: 1.0
 """
 
 from __future__ import annotations
@@ -18,7 +22,7 @@ from typing import Any
 
 from scipy import sparse
 
-from AbstractContPhaseVar import AbstractContPhaseVar, ArrayLike
+from .abstract_cont_phase_var import AbstractContPhaseVar, ArrayLike
 
 __all__ = ["SparseContPhaseVar"]
 
